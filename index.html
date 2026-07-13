@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>RPG — Agenda</title>
+
+<!--
+  ============================================================
+  RPG AGENDA — ESQUELETO
+  ============================================================
+  Config do Firebase (projeto "agenda-4913f") já está plugada abaixo.
+
+  Falta só isso:
+  1. No Firebase Console > Build > Firestore Database, clique em "Create database"
+     se ainda não tiver criado (Realtime Database, que aparece no seu snippet,
+     NÃO é o que este arquivo usa — aqui é Firestore mesmo).
+  2. Em Firestore > Regras, use algo simples (grupo pequeno e confiável):
+
+     rules_version = '2';
+     service cloud.firestore {
+       match /databases/{database}/documents {
+         match /{document=**} {
+           allow read, write: if true; // ok para 7 amigos, não exponha publicamente o link
+         }
+       }
+     }
+
+  3. Edite a lista FRIENDS e HOURS abaixo do jeito que quiser.
+  4. Suba a pasta pro GitHub Pages.
+  ============================================================
+-->
+
+<style>
+  :root{
+    --bg: #F2F2F7;
+    --card: #FFFFFF;
+    --blue: #007AFF;
+    --green: #34C759;
+    --text: #1C1C1E;
+    --text-secondary: #8E8E93;
+    --separator: #E5E5EA;
+    --radius-lg: 18px;
+    --radius-md: 12px;
+    --radius-sm: 8px;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body{
+    margin:0;
+    background:var(--bg);
+    font-family:var(--font);
+    color:var(--text);
+    padding-bottom: 40px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- Header (large title, blur on scroll) ---------- */
+  header{
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    background: rgba(242,242,247,0.85);
+    padding: 12px 20px 8px;
+    border-bottom: 0.5px solid var(--separator);
+  }
+  header .eyebrow{
+    font-size: 13px;
+    color: var(--text-secondary);
+    font-weight: 500;
+    margin-bottom: 2px;
+  }
+  header h1{
+    font-size: 30px;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.5px;
+  }
+
+  /* ---------- Segmented control ---------- */
+  .segmented{
+    display:flex;
+    background: #E4E4EA;
+    border-radius: 9px;
+    padding: 2px;
+    margin: 14px 20px 0;
+    gap: 2px;
+  }
+  .segmented button{
+    flex:1;
+    border:none;
+    background: transparent;
+    padding: 7px 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    border-radius: 7px;
+    font-family: var(--font);
+  }
+  .segmented button.active{
+    background: var(--card);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+  }
+
+  /* ---------- Sections ---------- */
+  section{ padding: 20px; }
+  .section-title{
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin: 0 4px 8px;
+  }
+
+  /* ---------- Friend picker (pills) ---------- */
+  .friend-scroll{
+    display:flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 4px 4px 8px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .friend-scroll::-webkit-scrollbar{ display:none; }
+  .pill{
+    flex-shrink:0;
+    padding: 9px 16px;
+    border-radius: 20px;
+    background: var(--card);
+    border: 1px solid var(--separator);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .pill .dot{
+    width:8px; height:8px; border-radius:50%;
+    background: var(--separator);
+  }
+  .pill.selected{
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+  }
+  .pill.selected .dot{ background: #fff; }
+
+  /* ---------- Grid card ---------- */
+  .card{
+    background: var(--card);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+
+  .grid-wrap{
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    max-height: 58vh;
+    border-radius: var(--radius-md);
+  }
+
+  table.grid{
+    border-collapse: separate;
+    border-spacing: 3px;
+    width: 100%;
+  }
+  table.grid thead th{
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--card);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-align:center;
+    padding-bottom: 4px;
+    min-width: 48px;
+  }
+  table.grid thead th.corner{
+    position: sticky;
+    left: 0;
+    top: 0;
+    z-index: 3;
+    min-width: 42px;
+  }
+  table.grid tbody td.hour-label{
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--card);
+    font-size: 10px;
+    color: var(--text-secondary);
+    text-align:right;
+    padding-right: 6px;
+    white-space:nowrap;
+    font-weight:500;
+  }
+  .cell{
+    width: 38px;
+    height: 28px;
+    border-radius: var(--radius-sm);
+    background: #EFEFF4;
+    cursor: pointer;
+    position: relative;
+    transition: transform .08s ease;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size: 9px;
+    font-weight: 700;
+    color: transparent;
+  }
+  .cell:active{ transform: scale(0.92); }
+  .cell.mine{ box-shadow: inset 0 0 0 2px var(--blue); }
+  .cell.best{ box-shadow: inset 0 0 0 2px var(--green); }
+  .cell .count{ color: #fff; }
+  .cell[data-level="0"]{ background:#EFEFF4; }
+  .cell[data-level="1"]{ background:#BFE0FF; }
+  .cell[data-level="2"]{ background:#8FCBFF; }
+  .cell[data-level="3"]{ background:#5FB6FF; }
+  .cell[data-level="4"]{ background:#2FA0FF; }
+  .cell[data-level="5plus"]{ background:var(--blue); }
+  .cell[data-level="all"]{ background:var(--green); }
+  .cell[data-level]:not([data-level="0"]) .count{ color:#fff; }
+
+  /* ---------- Best-time banner ---------- */
+  .banner{
+    margin: 16px 20px 0;
+    background: var(--card);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    display:flex;
+    align-items:center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  .banner .info .label{
+    font-size: 12px;
+    color: var(--text-secondary);
+    font-weight: 600;
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+  .banner .info .value{
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .banner .info .sub{
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+  .btn{
+    border:none;
+    background: var(--blue);
+    color:#fff;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 11px 18px;
+    border-radius: 12px;
+    font-family: var(--font);
+    white-space: nowrap;
+  }
+  .btn:active{ opacity:0.7; }
+  .btn.confirmed{ background: var(--green); }
+
+  .confirmed-strip{
+    margin: 16px 20px 0;
+    background: var(--green);
+    color:#fff;
+    border-radius: var(--radius-lg);
+    padding: 14px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    display:none;
+  }
+
+  .legend{
+    display:flex;
+    gap:14px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+  .legend .item{
+    display:flex; align-items:center; gap:6px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .legend .swatch{ width:14px; height:14px; border-radius:4px; }
+
+  .hidden{ display:none !important; }
+
+  /* ---------- Paint mode ---------- */
+  .section-title-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin: 18px 4px 8px;
+  }
+  .paint-toggle{
+    display:flex;
+    align-items:center;
+    gap:5px;
+    border:1px solid var(--separator);
+    background: var(--card);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 14px;
+    font-family: var(--font);
+  }
+  .paint-toggle.active{
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+  }
+  .paint-hint{
+    font-size: 12px;
+    color: var(--blue);
+    margin: 0 4px 8px;
+    font-weight: 500;
+  }
+  .grid-wrap.painting{
+    touch-action: none;
+    user-select: none;
+  }
+  .grid-wrap.painting .cell{ cursor: crosshair; }
+  th.day-header, td.hour-label{ cursor: pointer; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Grupo · 7 jogadores</div>
+  <h1>RPG Agenda</h1>
+  <div class="segmented">
+    <button class="active" data-tab="grid">Disponibilidade</button>
+    <button data-tab="confirm">Sessão marcada</button>
+  </div>
+</header>
+
+<section id="tab-grid">
+  <div class="section-title">Quem é você</div>
+  <div class="friend-scroll" id="friendPicker"></div>
+
+  <div class="section-title-row">
+    <div class="section-title" style="margin:0;">Marque seus horários livres</div>
+    <button class="paint-toggle" id="paintToggle">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.06 11.9l8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/></svg>
+      Pintar
+    </button>
+  </div>
+  <div class="paint-hint hidden" id="paintHint">Arraste pela grade pra marcar (ou desmarcar) vários horários de uma vez</div>
+  <div class="card">
+    <div class="grid-wrap" id="gridWrap">
+      <table class="grid" id="gridTable"></table>
+    </div>
+    <div class="legend">
+      <div class="item"><span class="swatch" style="background:#EFEFF4"></span>Ninguém</div>
+      <div class="item"><span class="swatch" style="background:#5FB6FF"></span>Alguns</div>
+      <div class="item"><span class="swatch" style="background:var(--blue)"></span>Maioria</div>
+      <div class="item"><span class="swatch" style="background:var(--green)"></span>Todo mundo</div>
+    </div>
+    <div class="legend" style="margin-top:6px;">
+      <div class="item">💡 Toque no dia ou na hora pra marcar a coluna/linha inteira</div>
+    </div>
+  </div>
+
+  <div class="banner">
+    <div class="info">
+      <div class="label">Melhor horário até agora</div>
+      <div class="value" id="bestSlotLabel">Marque disponibilidade pra ver</div>
+      <div class="sub" id="bestSlotSub"></div>
+    </div>
+    <button class="btn" id="confirmBtn">Confirmar</button>
+  </div>
+
+  <div class="confirmed-strip" id="confirmedStrip"></div>
+</section>
+
+<section id="tab-confirm" class="hidden">
+  <div class="card" id="confirmCard">
+    <div class="section-title" style="margin:0 0 8px;">Próxima sessão</div>
+    <div id="confirmDetails" style="font-size:15px; color:var(--text-secondary);">
+      Nenhuma sessão confirmada ainda.
+    </div>
+  </div>
+</section>
+
+<script type="module">
+  // ---------------------------------------------------------
+  // 1. CONFIGURAÇÃO — já preenchida com o projeto agenda-4913f
+  // ---------------------------------------------------------
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
+  import {
+    getFirestore, doc, setDoc, onSnapshot, collection,
+    serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+
+  const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyA8m311KAVPEjGLev-Fp38EWwDzpupCxEI",
+    authDomain: "agenda-4913f.firebaseapp.com",
+    databaseURL: "https://agenda-4913f-default-rtdb.firebaseio.com",
+    projectId: "agenda-4913f",
+    storageBucket: "agenda-4913f.firebasestorage.app",
+    messagingSenderId: "867658466265",
+    appId: "1:867658466265:web:0ca4d227ce6887dc72cfc8",
+    measurementId: "G-0E1DXKK6Z9"
+  };
+
+  const app = initializeApp(FIREBASE_CONFIG);
+  const db = getFirestore(app);
+
+  // ---------------------------------------------------------
+  // 2. DADOS DO GRUPO — edite à vontade
+  // ---------------------------------------------------------
+  const FRIENDS = ["JAJ", "DAL", "NIGON", "MENEZ", "BIEL", "MESTRE", "LOIS"];
+
+  // Faixa de horários exibida na grade. Ajuste HOUR_START/HOUR_END pra limitar
+  // (ex: 18 e 24 pra voltar a mostrar só das 18h às 23h) e HOUR_STEP pra granularidade
+  // (60 = de hora em hora, 30 = de meia em meia hora).
+  const HOUR_START = 0;
+  const HOUR_END = 24;
+  const HOUR_STEP = 60;
+
+  function buildHours(){
+    const hours = [];
+    for (let mins = HOUR_START * 60; mins < HOUR_END * 60; mins += HOUR_STEP){
+      const h = String(Math.floor(mins / 60)).padStart(2, "0");
+      const m = String(mins % 60).padStart(2, "0");
+      hours.push(`${h}:${m}`);
+    }
+    return hours;
+  }
+  const HOURS = buildHours();
+  const DAYS_AHEAD = 7; // gera os próximos 7 dias a partir de hoje
+
+  function buildDays(){
+    const days = [];
+    const today = new Date();
+    const fmt = new Intl.DateTimeFormat("pt-BR", { weekday: "short" });
+    for (let i = 0; i < DAYS_AHEAD; i++){
+      const d = new Date(today);
+      d.setDate(today.getDate() + i);
+      const label = fmt.format(d).replace(".", "");
+      const dateStr = d.toISOString().slice(0,10); // YYYY-MM-DD
+      days.push({ label: label.charAt(0).toUpperCase()+label.slice(1), dateStr, dayNum: d.getDate() });
+    }
+    return days;
+  }
+  const DAYS = buildDays();
+
+  // ---------------------------------------------------------
+  // 3. ESTADO
+  // ---------------------------------------------------------
+  const LAST_FRIEND_KEY = "rpgnight_selected_friend";
+
+  function loadSavedFriend(){
+    const saved = localStorage.getItem(LAST_FRIEND_KEY);
+    return FRIENDS.includes(saved) ? saved : FRIENDS[0];
+  }
+
+  let selectedFriend = loadSavedFriend();
+  let availability = {}; // { friendName: { "YYYY-MM-DD_HH:MM": true } }
+  let confirmedSlot = null;
+
+  // ---------------------------------------------------------
+  // 4. RENDER: seletor de amigo
+  // ---------------------------------------------------------
+  const friendPicker = document.getElementById("friendPicker");
+  function renderFriendPicker(){
+    friendPicker.innerHTML = "";
+    FRIENDS.forEach(name => {
+      const pill = document.createElement("button");
+      pill.className = "pill" + (name === selectedFriend ? " selected" : "");
+      pill.innerHTML = `<span class="dot"></span>${name}`;
+      pill.onclick = () => {
+        selectedFriend = name;
+        localStorage.setItem(LAST_FRIEND_KEY, name);
+        renderFriendPicker();
+        renderGrid();
+      };
+      friendPicker.appendChild(pill);
+    });
+  }
+
+  // ---------------------------------------------------------
+  // 5. RENDER: grade
+  // ---------------------------------------------------------
+  const gridTable = document.getElementById("gridTable");
+
+  function slotKey(dateStr, hour){ return `${dateStr}_${hour}`; }
+
+  function countForSlot(key){
+    let count = 0;
+    for (const friend of FRIENDS){
+      if (availability[friend] && availability[friend][key]) count++;
+    }
+    return count;
+  }
+
+  function levelForCount(count){
+    if (count === 0) return "0";
+    if (count === FRIENDS.length) return "all";
+    if (count >= 5) return "5plus";
+    if (count >= 3) return "3";
+    if (count >= 2) return "2";
+    return "1";
+  }
+
+  function renderGrid(){
+    let thead = "<thead><tr><th class='corner'></th>";
+    DAYS.forEach(d => { thead += `<th class="day-header" data-date="${d.dateStr}">${d.label}<br>${d.dayNum}</th>`; });
+    thead += "</tr></thead>";
+
+    // durante um arraste, usa o estado local (ainda não salvo) pra não "piscar"
+    const activeSlots = isPointerDown ? pendingSlots : (availability[selectedFriend] || {});
+
+    let tbody = "<tbody>";
+    HOURS.forEach(hour => {
+      tbody += `<tr><td class="hour-label" data-hour="${hour}">${hour}</td>`;
+      DAYS.forEach(d => {
+        const key = slotKey(d.dateStr, hour);
+        const count = countForSlot(key);
+        const level = levelForCount(count);
+        const mine = activeSlots[key];
+        const isBest = confirmedSlot === key;
+        tbody += `<td>
+          <div class="cell ${mine ? 'mine' : ''} ${isBest ? 'best' : ''}"
+               data-level="${level}" data-key="${key}">
+            <span class="count">${count > 0 ? count : ""}</span>
+          </div>
+        </td>`;
+      });
+      tbody += "</tr>";
+    });
+    tbody += "</tbody>";
+
+    gridTable.innerHTML = thead + tbody;
+
+    if (!paintMode){
+      gridTable.querySelectorAll(".cell").forEach(cell => {
+        cell.addEventListener("click", () => toggleSlot(cell.dataset.key));
+      });
+      gridTable.querySelectorAll(".day-header").forEach(th => {
+        th.addEventListener("click", () => toggleWholeDay(th.dataset.date));
+      });
+      gridTable.querySelectorAll(".hour-label").forEach(td => {
+        td.addEventListener("click", () => toggleWholeHour(td.dataset.hour));
+      });
+    }
+
+    renderBestSlot();
+  }
+
+  // ---------------------------------------------------------
+  // 6. AÇÕES: marcar/desmarcar disponibilidade
+  // ---------------------------------------------------------
+  async function saveMySlots(mySlots){
+    await setDoc(doc(db, "availability", selectedFriend), { slots: mySlots });
+  }
+
+  async function toggleSlot(key){
+    const mySlots = { ...(availability[selectedFriend] || {}) };
+    if (mySlots[key]) delete mySlots[key];
+    else mySlots[key] = true;
+    await saveMySlots(mySlots);
+  }
+
+  async function toggleWholeDay(dateStr){
+    const mySlots = { ...(availability[selectedFriend] || {}) };
+    const keys = HOURS.map(h => slotKey(dateStr, h));
+    const allSet = keys.every(k => mySlots[k]);
+    keys.forEach(k => allSet ? delete mySlots[k] : mySlots[k] = true);
+    await saveMySlots(mySlots);
+  }
+
+  async function toggleWholeHour(hour){
+    const mySlots = { ...(availability[selectedFriend] || {}) };
+    const keys = DAYS.map(d => slotKey(d.dateStr, hour));
+    const allSet = keys.every(k => mySlots[k]);
+    keys.forEach(k => allSet ? delete mySlots[k] : mySlots[k] = true);
+    await saveMySlots(mySlots);
+  }
+
+  // ---------------------------------------------------------
+  // 6b. MODO PINTAR — clicar/tocar e arrastar pra marcar vários de uma vez
+  // ---------------------------------------------------------
+  let paintMode = false;
+  let isPointerDown = false;
+  let dragAddValue = true;
+  let dragTouchedKeys = new Set();
+  let pendingSlots = {};
+
+  const gridWrap = document.getElementById("gridWrap");
+  const paintToggle = document.getElementById("paintToggle");
+  const paintHint = document.getElementById("paintHint");
+
+  paintToggle.addEventListener("click", () => {
+    paintMode = !paintMode;
+    paintToggle.classList.toggle("active", paintMode);
+    paintHint.classList.toggle("hidden", !paintMode);
+    renderGrid(); // liga/desliga os listeners de clique único
+  });
+
+  function cellFromPoint(x, y){
+    const el = document.elementFromPoint(x, y);
+    return el ? el.closest(".cell") : null;
+  }
+
+  function paintCell(cell){
+    if (!cell) return;
+    const key = cell.dataset.key;
+    if (dragTouchedKeys.has(key)) return;
+    dragTouchedKeys.add(key);
+    if (dragAddValue) pendingSlots[key] = true; else delete pendingSlots[key];
+    cell.classList.toggle("mine", dragAddValue);
+  }
+
+  gridWrap.addEventListener("pointerdown", (e) => {
+    if (!paintMode) return;
+    const cell = e.target.closest(".cell");
+    if (!cell) return;
+    e.preventDefault();
+    isPointerDown = true;
+    gridWrap.classList.add("painting");
+    dragTouchedKeys = new Set();
+    pendingSlots = { ...(availability[selectedFriend] || {}) };
+    dragAddValue = !pendingSlots[cell.dataset.key];
+    paintCell(cell);
+  });
+
+  gridWrap.addEventListener("pointermove", (e) => {
+    if (!paintMode || !isPointerDown) return;
+    e.preventDefault();
+    paintCell(cellFromPoint(e.clientX, e.clientY));
+  });
+
+  async function endPaint(){
+    if (!isPointerDown) return;
+    isPointerDown = false;
+    gridWrap.classList.remove("painting");
+    await saveMySlots(pendingSlots);
+  }
+  gridWrap.addEventListener("pointerup", endPaint);
+  gridWrap.addEventListener("pointercancel", endPaint);
+  gridWrap.addEventListener("pointerleave", () => { if (isPointerDown) endPaint(); });
+
+  onSnapshot(collection(db, "availability"), (snap) => {
+    const next = {};
+    snap.forEach(docSnap => {
+      next[docSnap.id] = docSnap.data().slots || {};
+    });
+    availability = next;
+    renderGrid();
+  });
+
+  // ---------------------------------------------------------
+  // 7. MELHOR HORÁRIO + CONFIRMAÇÃO
+  // ---------------------------------------------------------
+  const bestSlotLabel = document.getElementById("bestSlotLabel");
+  const bestSlotSub = document.getElementById("bestSlotSub");
+  const confirmBtn = document.getElementById("confirmBtn");
+  const confirmedStrip = document.getElementById("confirmedStrip");
+
+  let currentBestKey = null;
+
+  function labelForKey(key){
+    if (!key) return null;
+    const [dateStr, hour] = key.split("_");
+    const day = DAYS.find(d => d.dateStr === dateStr);
+    return `${day ? day.label + " " + day.dayNum : dateStr}, ${hour}`;
+  }
+
+  function renderBestSlot(){
+    let best = null, bestCount = 0;
+    for (const d of DAYS){
+      for (const h of HOURS){
+        const key = slotKey(d.dateStr, h);
+        const c = countForSlot(key);
+        if (c > bestCount){ bestCount = c; best = key; }
+      }
+    }
+    currentBestKey = best;
+    if (!best || bestCount === 0){
+      bestSlotLabel.textContent = "Marque disponibilidade pra ver";
+      bestSlotSub.textContent = "";
+      confirmBtn.disabled = true;
+      confirmBtn.style.opacity = 0.4;
+      return;
+    }
+    bestSlotLabel.textContent = labelForKey(best);
+    bestSlotSub.textContent = `${bestCount} de ${FRIENDS.length} disponíveis`;
+    confirmBtn.disabled = false;
+    confirmBtn.style.opacity = 1;
+  }
+
+  confirmBtn.addEventListener("click", async () => {
+    if (!currentBestKey) return;
+    await setDoc(doc(db, "session", "confirmed"), {
+      slot: currentBestKey,
+      label: labelForKey(currentBestKey),
+      confirmedBy: selectedFriend,
+      confirmedAt: serverTimestamp()
+    });
+  });
+
+  onSnapshot(doc(db, "session", "confirmed"), (snap) => {
+    if (snap.exists()){
+      const data = snap.data();
+      confirmedSlot = data.slot;
+      confirmedStrip.style.display = "block";
+      confirmedStrip.textContent = `✅ Sessão marcada para ${data.label} (confirmado por ${data.confirmedBy})`;
+      document.getElementById("confirmDetails").innerHTML =
+        `<strong style="color:var(--text); font-size:18px;">${data.label}</strong><br>Confirmado por ${data.confirmedBy}`;
+    } else {
+      confirmedSlot = null;
+      confirmedStrip.style.display = "none";
+    }
+    renderGrid();
+  });
+
+  // ---------------------------------------------------------
+  // 8. TABS (segmented control)
+  // ---------------------------------------------------------
+  document.querySelectorAll(".segmented button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".segmented button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const tab = btn.dataset.tab;
+      document.getElementById("tab-grid").classList.toggle("hidden", tab !== "grid");
+      document.getElementById("tab-confirm").classList.toggle("hidden", tab !== "confirm");
+    });
+  });
+
+  // ---------------------------------------------------------
+  // 9. INIT
+  // ---------------------------------------------------------
+  renderFriendPicker();
+  renderGrid();
+</script>
+
+</body>
+</html>
