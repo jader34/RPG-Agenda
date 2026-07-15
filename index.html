@@ -3,7 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>RPG — Agenda</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="RPG Agenda">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F2F7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23007AFF'/%3E%3Ctext x='50' y='64' font-size='52' text-anchor='middle' fill='white' font-family='-apple-system,sans-serif'%3E%F0%9F%8E%B2%3C/text%3E%3C/svg%3E">
+<title>RPG Agenda</title>
 
 <!--
   ============================================================
@@ -37,13 +43,41 @@
     --card: #FFFFFF;
     --blue: #007AFF;
     --green: #34C759;
+    --red: #FF3B30;
     --text: #1C1C1E;
-    --text-secondary: #8E8E93;
+    --text-secondary: #6E6E73;
     --separator: #E5E5EA;
+    --header-bg: rgba(242,242,247,0.85);
+    --segmented-track: #E4E4EA;
+    --segmented-active: #FFFFFF;
+    --cell-empty: #EFEFF4;
+    --shadow-color: rgba(0,0,0,0.04);
+    --glass-border: rgba(0,0,0,0.05);
+    --glass-tint: rgba(118,118,128,0.12);
     --radius-lg: 18px;
     --radius-md: 12px;
     --radius-sm: 8px;
     --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg: #000000;
+      --card: #1C1C1E;
+      --blue: #0A84FF;
+      --green: #30D158;
+      --red: #FF453A;
+      --text: #FFFFFF;
+      --text-secondary: #98989D;
+      --separator: #38383A;
+      --header-bg: rgba(0,0,0,0.75);
+      --segmented-track: #1C1C1E;
+      --segmented-active: #3A3A3C;
+      --cell-empty: #232325;
+      --shadow-color: rgba(0,0,0,0.4);
+      --glass-border: rgba(255,255,255,0.08);
+      --glass-tint: rgba(118,118,128,0.24);
+    }
   }
 
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -64,7 +98,7 @@
     z-index: 10;
     backdrop-filter: saturate(180%) blur(20px);
     -webkit-backdrop-filter: saturate(180%) blur(20px);
-    background: rgba(242,242,247,0.85);
+    background: var(--header-bg);
     padding: 12px 20px 8px;
     border-bottom: 0.5px solid var(--separator);
   }
@@ -84,7 +118,10 @@
   /* ---------- Segmented control ---------- */
   .segmented{
     display:flex;
-    background: #E4E4EA;
+    background: var(--glass-tint);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid var(--glass-border);
     border-radius: 9px;
     padding: 2px;
     margin: 14px 20px 0;
@@ -102,7 +139,7 @@
     font-family: var(--font);
   }
   .segmented button.active{
-    background: var(--card);
+    background: var(--segmented-active);
     box-shadow: 0 1px 3px rgba(0,0,0,0.12);
   }
 
@@ -154,9 +191,10 @@
   /* ---------- Grid card ---------- */
   .card{
     background: var(--card);
+    border: 1px solid var(--glass-border);
     border-radius: var(--radius-lg);
     padding: 16px;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    box-shadow: 0 1px 2px var(--shadow-color);
   }
 
   .grid-wrap{
@@ -206,10 +244,10 @@
     width: 38px;
     height: 28px;
     border-radius: var(--radius-sm);
-    background: #EFEFF4;
+    background: var(--cell-empty);
     cursor: pointer;
     position: relative;
-    transition: transform .08s ease;
+    transition: transform .08s ease, background-color .15s ease;
     display:flex;
     align-items:center;
     justify-content:center;
@@ -221,26 +259,27 @@
   .cell.mine{ box-shadow: inset 0 0 0 2px var(--blue); }
   .cell.best{ box-shadow: inset 0 0 0 2px var(--green); }
   .cell .count{ color: #fff; }
-  .cell[data-level="0"]{ background:#EFEFF4; }
-  .cell[data-level="1"]{ background:#BFE0FF; }
-  .cell[data-level="2"]{ background:#8FCBFF; }
-  .cell[data-level="3"]{ background:#5FB6FF; }
-  .cell[data-level="4"]{ background:#2FA0FF; }
-  .cell[data-level="5plus"]{ background:var(--blue); }
-  .cell[data-level="all"]{ background:var(--green); }
+  .cell[data-level="0"]{ background: var(--cell-empty); }
+  .cell[data-level="1"]{ background: color-mix(in srgb, var(--blue) 25%, var(--cell-empty)); }
+  .cell[data-level="2"]{ background: color-mix(in srgb, var(--blue) 45%, var(--cell-empty)); }
+  .cell[data-level="3"]{ background: color-mix(in srgb, var(--blue) 65%, var(--cell-empty)); }
+  .cell[data-level="4"]{ background: color-mix(in srgb, var(--blue) 85%, var(--cell-empty)); }
+  .cell[data-level="5plus"]{ background: var(--blue); }
+  .cell[data-level="all"]{ background: var(--green); }
   .cell[data-level]:not([data-level="0"]) .count{ color:#fff; }
 
   /* ---------- Best-time banner ---------- */
   .banner{
     margin: 16px 20px 0;
     background: var(--card);
+    border: 1px solid var(--glass-border);
     border-radius: var(--radius-lg);
     padding: 16px;
     display:flex;
     align-items:center;
     justify-content: space-between;
     gap: 12px;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    box-shadow: 0 1px 2px var(--shadow-color);
   }
   .banner .info .label{
     font-size: 12px;
@@ -309,8 +348,10 @@
     display:flex;
     align-items:center;
     gap:5px;
-    border:1px solid var(--separator);
-    background: var(--card);
+    border:1px solid var(--glass-border);
+    background: var(--glass-tint);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
     color: var(--text);
     font-size: 12px;
     font-weight: 600;
@@ -335,6 +376,23 @@
   }
   .grid-wrap.painting .cell{ cursor: crosshair; }
   th.day-header, td.hour-label{ cursor: pointer; }
+  .cell:focus-visible, th.day-header:focus-visible, td.hour-label:focus-visible{
+    outline: 2px solid var(--blue);
+    outline-offset: 1px;
+  }
+  .loading-state{
+    padding: 32px 16px;
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 14px;
+  }
+  .save-error{
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--red);
+    font-weight: 600;
+    display:none;
+  }
 </style>
 </head>
 <body>
@@ -365,14 +423,18 @@
       <table class="grid" id="gridTable"></table>
     </div>
     <div class="legend">
-      <div class="item"><span class="swatch" style="background:#EFEFF4"></span>Ninguém</div>
-      <div class="item"><span class="swatch" style="background:#5FB6FF"></span>Alguns</div>
+      <div class="item"><span class="swatch" style="background:var(--cell-empty)"></span>Ninguém</div>
+      <div class="item"><span class="swatch" style="background:color-mix(in srgb, var(--blue) 65%, var(--cell-empty))"></span>Alguns</div>
       <div class="item"><span class="swatch" style="background:var(--blue)"></span>Maioria</div>
       <div class="item"><span class="swatch" style="background:var(--green)"></span>Todo mundo</div>
     </div>
     <div class="legend" style="margin-top:6px;">
-      <div class="item">💡 Toque no dia ou na hora pra marcar a coluna/linha inteira</div>
+      <div class="item">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
+        Toque no dia ou na hora pra marcar a coluna/linha inteira
+      </div>
     </div>
+    <div class="save-error" id="saveError">Não consegui salvar — verifique sua internet e tente de novo.</div>
   </div>
 
   <div class="banner">
@@ -384,7 +446,7 @@
     <button class="btn" id="confirmBtn">Confirmar</button>
   </div>
 
-  <div class="confirmed-strip" id="confirmedStrip"></div>
+  <div class="confirmed-strip" id="confirmedStrip" role="status" aria-live="polite"></div>
 </section>
 
 <section id="tab-confirm" class="hidden">
@@ -518,8 +580,15 @@
   }
 
   function renderGrid(){
+    if (!hasLoadedOnce){
+      gridTable.innerHTML = `<tr><td class="loading-state">Carregando disponibilidade do grupo…</td></tr>`;
+      return;
+    }
     let thead = "<thead><tr><th class='corner'></th>";
-    DAYS.forEach(d => { thead += `<th class="day-header" data-date="${d.dateStr}">${d.label}<br>${d.dayNum}</th>`; });
+    DAYS.forEach(d => {
+      thead += `<th class="day-header" data-date="${d.dateStr}" role="button" tabindex="${paintMode ? -1 : 0}"
+        aria-label="Marcar ou desmarcar o dia ${d.label} ${d.dayNum} inteiro">${d.label}<br>${d.dayNum}</th>`;
+    });
     thead += "</tr></thead>";
 
     // durante um arraste, usa o estado local (ainda não salvo) pra não "piscar"
@@ -527,16 +596,19 @@
 
     let tbody = "<tbody>";
     HOURS.forEach(hour => {
-      tbody += `<tr><td class="hour-label" data-hour="${hour}">${hour}</td>`;
+      tbody += `<tr><td class="hour-label" data-hour="${hour}" role="button" tabindex="${paintMode ? -1 : 0}"
+        aria-label="Marcar ou desmarcar ${hour} em todos os dias">${hour}</td>`;
       DAYS.forEach(d => {
         const key = slotKey(d.dateStr, hour);
         const count = countForSlot(key);
         const level = levelForCount(count);
         const mine = activeSlots[key];
         const isBest = confirmedSlot === key;
+        const label = `${d.label} ${d.dayNum}, ${hour}. ${count} de ${FRIENDS.length} disponíveis. ${mine ? "Você marcou este horário" : "Você não marcou este horário"}`;
         tbody += `<td>
           <div class="cell ${mine ? 'mine' : ''} ${isBest ? 'best' : ''}"
-               data-level="${level}" data-key="${key}">
+               data-level="${level}" data-key="${key}"
+               role="button" tabindex="${paintMode ? -1 : 0}" aria-pressed="${mine ? 'true' : 'false'}" aria-label="${label}">
             <span class="count">${count > 0 ? count : ""}</span>
           </div>
         </td>`;
@@ -550,12 +622,21 @@
     if (!paintMode){
       gridTable.querySelectorAll(".cell").forEach(cell => {
         cell.addEventListener("click", () => toggleSlot(cell.dataset.key));
+        cell.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " "){ e.preventDefault(); toggleSlot(cell.dataset.key); }
+        });
       });
       gridTable.querySelectorAll(".day-header").forEach(th => {
-        th.addEventListener("click", () => toggleWholeDay(th.dataset.date));
+        th.addEventListener("click", () => toggleWholeDay(th.dataset.date, th.textContent.trim()));
+        th.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " "){ e.preventDefault(); toggleWholeDay(th.dataset.date, th.textContent.trim()); }
+        });
       });
       gridTable.querySelectorAll(".hour-label").forEach(td => {
         td.addEventListener("click", () => toggleWholeHour(td.dataset.hour));
+        td.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " "){ e.preventDefault(); toggleWholeHour(td.dataset.hour); }
+        });
       });
     }
 
@@ -565,8 +646,16 @@
   // ---------------------------------------------------------
   // 6. AÇÕES: marcar/desmarcar disponibilidade
   // ---------------------------------------------------------
+  const saveErrorEl = document.getElementById("saveError");
+
   async function saveMySlots(mySlots){
-    await setDoc(doc(db, "availability", selectedFriend), { slots: mySlots });
+    try {
+      await setDoc(doc(db, "availability", selectedFriend), { slots: mySlots });
+      saveErrorEl.style.display = "none";
+    } catch (err) {
+      console.error("Falha ao salvar disponibilidade:", err);
+      saveErrorEl.style.display = "block";
+    }
   }
 
   async function toggleSlot(key){
@@ -576,10 +665,11 @@
     await saveMySlots(mySlots);
   }
 
-  async function toggleWholeDay(dateStr){
+  async function toggleWholeDay(dateStr, dayLabel){
     const mySlots = { ...(availability[selectedFriend] || {}) };
     const keys = HOURS.map(h => slotKey(dateStr, h));
     const allSet = keys.every(k => mySlots[k]);
+    if (allSet && !confirm(`Desmarcar todos os horários de ${dayLabel} pra ${selectedFriend}?`)) return;
     keys.forEach(k => allSet ? delete mySlots[k] : mySlots[k] = true);
     await saveMySlots(mySlots);
   }
@@ -588,6 +678,7 @@
     const mySlots = { ...(availability[selectedFriend] || {}) };
     const keys = DAYS.map(d => slotKey(d.dateStr, hour));
     const allSet = keys.every(k => mySlots[k]);
+    if (allSet && !confirm(`Desmarcar ${hour} em todos os dias pra ${selectedFriend}?`)) return;
     keys.forEach(k => allSet ? delete mySlots[k] : mySlots[k] = true);
     await saveMySlots(mySlots);
   }
@@ -655,12 +746,15 @@
   gridWrap.addEventListener("pointercancel", endPaint);
   gridWrap.addEventListener("pointerleave", () => { if (isPointerDown) endPaint(); });
 
+  let hasLoadedOnce = false;
+
   onSnapshot(collection(db, "availability"), (snap) => {
     const next = {};
     snap.forEach(docSnap => {
       next[docSnap.id] = docSnap.data().slots || {};
     });
     availability = next;
+    hasLoadedOnce = true;
     renderGrid();
   });
 
